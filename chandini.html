@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>chandini</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #ffebf2;
+      --muted: rgba(255, 224, 210, 0.58);
+      --panel: rgba(14, 6, 18, 0.52);
+      --border: rgba(255, 195, 185, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      background: #030106;
+      overflow: hidden;
+      font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+      color: var(--ink);
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Poetic quiet caption */
+    .cap {
+      position: fixed;
+      left: max(clamp(16px, 3vw, 38px), env(safe-area-inset-left, 0px));
+      bottom: max(clamp(16px, 3vw, 32px), env(safe-area-inset-bottom, 0px));
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.45s ease;
+    }
+
+    .cap b {
+      display: block;
+      font-weight: 400;
+      font-style: italic;
+      font-size: clamp(26px, 4.6vw, 52px);
+      line-height: 1.02;
+      letter-spacing: 0.06em;
+      color: #ffd0e2;
+      text-shadow: 0 0 22px rgba(255, 118, 165, 0.52), 0 0 46px rgba(255, 192, 110, 0.22);
+    }
+
+    .cap span {
+      display: block;
+      margin-top: 4px;
+      font-style: italic;
+      font-size: clamp(11px, 1.5vw, 13px);
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Minimal glassmorphic control pill */
+    .hud {
+      position: fixed;
+      right: max(clamp(14px, 2.6vw, 32px), env(safe-area-inset-right, 0px));
+      bottom: max(clamp(16px, 3vw, 32px), env(safe-area-inset-bottom, 0px));
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 28px rgba(255, 120, 160, 0.12);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      transition: opacity 0.4s ease;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: rgba(255, 224, 218, 0.06);
+      color: rgba(255, 236, 236, 0.90);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .btn:hover {
+      background: rgba(255, 150, 180, 0.22);
+      border-color: rgba(255, 200, 185, 0.45);
+      color: #fff;
+    }
+
+    .btn.active {
+      background: rgba(225, 72, 132, 0.36);
+      border-color: rgba(255, 185, 210, 0.68);
+      color: #fff;
+    }
+
+    .btn.spark {
+      color: #ffe3a8;
+      border-color: rgba(255, 212, 128, 0.24);
+    }
+
+    .btn.spark:hover {
+      background: rgba(255, 196, 98, 0.22);
+      border-color: rgba(255, 224, 150, 0.62);
+      color: #fff7dc;
+    }
+
+    .btn.sq {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .zoom-val {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 11px;
+      color: rgba(255, 228, 222, 0.85);
+      min-width: 38px;
+      text-align: center;
+    }
+
+    .sep {
+      width: 1px;
+      height: 16px;
+      background: rgba(255, 205, 195, 0.18);
+      margin: 0 2px;
+    }
+
+    .hint {
+      position: fixed;
+      top: 18px;
+      right: clamp(16px, 2.6vw, 32px);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 220, 215, 0.36);
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.4s ease;
+    }
+
+    body.ui-hidden .cap,
+    body.ui-hidden .hint,
+    body.ui-hidden .hud> :not(#btnHide) {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    body.ui-hidden .hud {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    body.ui-hidden #btnHide {
+      opacity: 0.25;
+    }
+
+    body.ui-hidden #btnHide:hover {
+      opacity: 1;
+    }
+
+    @media (max-width: 820px) {
+      .hint {
+        display: none;
+      }
+
+      .cap {
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 68px);
+        width: max-content;
+      }
+
+      .hud {
+        right: auto;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: calc(100vw - 20px);
+        justify-content: center;
+        flex-wrap: wrap;
+        border-radius: 20px;
+        padding: 6px 10px;
+        gap: 4px;
+      }
+    }
+
+    @media (max-width: 460px) {
+      .cap {
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 94px);
+      }
+
+      .btn {
+        font-size: 10.5px;
+        padding: 6px 9px;
+      }
+
+      .sep {
+        display: none;
+      }
+    }
+
+    @media (max-height: 500px) and (orientation: landscape) {
+      .hint {
+        display: none;
+      }
+
+      .cap {
+        left: max(16px, env(safe-area-inset-left, 0px));
+        top: max(12px, env(safe-area-inset-top, 0px));
+        bottom: auto;
+        transform: none;
+        text-align: left;
+      }
+
+      .cap b {
+        font-size: 24px;
+      }
+
+      .hud {
+        left: auto;
+        right: max(14px, env(safe-area-inset-right, 0px));
+        bottom: max(12px, env(safe-area-inset-bottom, 0px));
+        transform: none;
+        flex-wrap: nowrap;
+        border-radius: 999px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="c"></canvas>
+
+  <div class="cap">
+    <b>chandini</b>
+    <span>under a sky of blooming fire</span>
+  </div>
+
+  <div class="hint">Click sky for fireworks · Scroll zoom · Drag orbit · Double-click blossom · H hide</div>
+
+  <div class="hud" aria-label="Controls">
+    <button class="btn sq" id="btnZoomOut" title="Zoom out (−)">−</button>
+    <span class="zoom-val" id="zoomVal">1.0×</span>
+    <button class="btn sq" id="btnZoomIn" title="Zoom in (+)">+</button>
+    <div class="sep"></div>
+    <button class="btn spark" id="btnSpark" title="Launch a firework burst (W)">Spark</button>
+    <button class="btn" id="btnFocus" title="Fly into a hero blossom (F)">Blossom</button>
+    <button class="btn" id="btnReplay" title="Replay blooming animation (R)">Bloom</button>
+    <button class="btn" id="btnPause" title="Pause / Resume (Space)">Pause</button>
+    <button class="btn" id="btnHide" title="Toggle UI (H)">Hide</button>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const cv = document.getElementById('c');
+      const gl = cv.getContext('webgl', {
+        antialias: true,
+        alpha: false,
+        depth: true,
+        preserveDrawingBuffer: true,
+      });
+      if (!gl) {
+        document.body.insertAdjacentHTML('beforeend',
+          '<p style="color:#ffd9e6;padding:32px;font-family:sans-serif">WebGL is required to render chandini.</p>');
+        return;
+      }
+
+      const WORD = 'chandini';
+      const PI = Math.PI;
+      const TAU = PI * 2;
+      let seed = 1211;
+      const R = () => {
+        seed |= 0;
+        seed = (seed + 0x6D2B79F5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      // Dedicated PRNG for tree skeleton (wide symmetrical canopy: x in [-1.24, +1.25], y <= 0.69)
+      let sSeed = 103;
+      const RS = () => {
+        sSeed |= 0;
+        sSeed = (sSeed + 0x6D2B79F5) | 0;
+        let t = Math.imul(sSeed ^ (sSeed >>> 15), 1 | sSeed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+      const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+      const sc = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+      const len = a => Math.hypot(a[0], a[1], a[2]);
+      const nrm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+      const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+      const basis = n => { const u = nrm(crs(n, Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])); return [u, crs(n, u)]; };
+      const pick = a => a[Math.floor(R() * a.length)];
+
+
+      function createWordTexture() {
+        const S = 512;
+        const ac = document.createElement('canvas');
+        ac.width = S; ac.height = S;
+        const ctx = ac.getContext('2d');
+        ctx.clearRect(0, 0, S, S);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'italic 600 94px "Palatino Linotype", "Book Antiqua", Georgia, serif';
+
+        // Tight luminous core + soft outer serif glow (fits inside r=0.45 so rotated words never clip)
+        ctx.save();
+        ctx.shadowColor = 'rgba(255,255,255,0.92)';
+        ctx.shadowBlur = 12;
+        ctx.fillText(WORD, S * 0.5, S * 0.5);
+        ctx.shadowBlur = 5;
+        ctx.fillText(WORD, S * 0.5, S * 0.5);
+        ctx.shadowBlur = 0;
+        ctx.fillText(WORD, S * 0.5, S * 0.5);
+        // Double-stamp crisp serif core for readability at small point sizes
+        ctx.fillText(WORD, S * 0.5, S * 0.5);
+        ctx.restore();
+
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ac);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        return tex;
+      }
+
+      // Query GPU max point size so macro zoom stays crisp without driver clamping artifacts
+      const ptSizeRange = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) || [1, 64];
+      const MAX_PT_SIZE = Math.min(128.0, ptSizeRange[1] || 64.0);
+
+
+
+      const S = [], L = [], G_ARR = [], G_HALO = [];
+      const flowers = [], anchors = [];
+      let B = 0, CUR_O = [0, 0, 0];
+
+      const pt = (p, c, s, a = 1, b = B, o = CUR_O) =>
+        S.push(p[0], p[1], p[2], o[0], o[1], o[2], c[0], c[1], c[2], a, s, R(), b);
+
+      const ln = (p, q, c, a, b = B, k = 0) => {
+        const ph = R();
+        L.push(
+          p[0], p[1], p[2], c[0], c[1], c[2], a, ph, b, k,
+          q[0], q[1], q[2], c[0], c[1], c[2], a, ph, b, k
+        );
+      };
+
+      const G_STRIDE = 21;
+      function pushQuad(arr, pos, origin, tangent, col, hSize, aspect, birth, phase, u0, v0, u1, v1) {
+        const wSize = hSize * aspect;
+        const cs = [
+          [-0.5, -0.5, u0, v1], [0.5, -0.5, u1, v1], [-0.5, 0.5, u0, v0],
+          [-0.5, 0.5, u0, v0], [0.5, -0.5, u1, v1], [0.5, 0.5, u1, v0],
+        ];
+        for (let i = 0; i < 6; i++) {
+          const k = cs[i];
+          arr.push(
+            pos[0], pos[1], pos[2],
+            origin[0], origin[1], origin[2],
+            tangent[0], tangent[1], tangent[2],
+            col[0], col[1], col[2], col[3],
+            k[0], k[1], k[2], k[3],
+            hSize, wSize, birth, phase
+          );
+        }
+      }
+      const pushWord = (arr, p, o, tan, col, hSz, birth, ph = R()) =>
+        pushQuad(arr, p, o, tan, col, hSz, 1.0, birth, ph, 0.0, 0.0, 1.0, 1.0);
+      // Every element uses the FULL word "chandini" (never lone single letters)
+      const pushLetter = (arr, _idx, p, o, tan, col, hSz, birth, ph = R()) =>
+        pushWord(arr, p, o, tan, col, hSz * 1.45, birth, ph);
+
+      // Rich sakura.html palettes (velvet crimson -> vivid sakura pink -> luminous pearl rim -> golden heart)
+      const GROUND = -1.20;
+      const MAX = 5;
+      const K = 1.42;       // lush choreographed firework bloom ~5.8s from first spark to full tree!
+      const FUR = [1.0, 0.87, 0.94];
+      const PALETTES = [
+        { base: [0.74, 0.06, 0.27], mid: [0.92, 0.24, 0.47], edge: [1.00, 0.74, 0.86], dark: [0.34, 0.01, 0.11], heart: [0.96, 0.84, 0.26] },
+        { base: [0.80, 0.14, 0.39], mid: [0.95, 0.36, 0.60], edge: [1.00, 0.82, 0.91], dark: [0.40, 0.04, 0.18], heart: [0.98, 0.86, 0.32] },
+        { base: [0.68, 0.04, 0.33], mid: [0.88, 0.20, 0.54], edge: [1.00, 0.70, 0.88], dark: [0.28, 0.01, 0.14], heart: [0.90, 0.84, 0.28] },
+        { base: [0.86, 0.26, 0.40], mid: [0.96, 0.48, 0.62], edge: [1.00, 0.88, 0.93], dark: [0.46, 0.08, 0.20], heart: [1.00, 0.86, 0.38] },
+      ];
+      const BARK = [
+        [0.24, 0.11, 0.08], [0.36, 0.17, 0.11], [0.50, 0.24, 0.15],
+        [0.18, 0.08, 0.07], [0.42, 0.20, 0.20], [0.30, 0.32, 0.14],
+      ];
+
+      // Exact sakura notched petal polar profile from sakura.html
+      const pr = f => 0.4 + 0.6 * Math.sqrt(Math.max(0, 1 - f * f)) - 0.24 * Math.exp(-((f / 0.15) ** 2));
+
+      function flower(c, n, s, b0) {
+        const [u, v] = basis(n);
+        const Lp = 0.074 * s;
+        const rot = R() * TAU;
+        const P = pick(PALETTES);
+        const at = (ang, r, lift) => add(add(add(c, sc(u, Math.cos(ang) * r)), sc(v, Math.sin(ang) * r)), sc(n, lift));
+        const lift = r => ((r / Lp) ** 2) * 0.42 * Lp;
+        CUR_O = c;
+
+        for (let k = 0; k < 5; k++) {
+          const a0 = rot + k * (TAU / 5);
+
+          // 1. Every petal woven cleanly from distinct glowing "chandini" word-particles
+          for (let j = 0; j < 10; j++) {
+            const f = R() * 2 - 1, rho = Math.sqrt(R()), r = Math.max(0.08, pr(f) * rho * 0.96) * Lp;
+            let col = rho < 0.28
+              ? mix(P.heart, P.base, rho / 0.28)
+              : rho < 0.80
+                ? mix(P.base, P.mid, (rho - 0.28) / 0.52)
+                : mix(P.mid, P.edge, (rho - 0.80) / 0.20);
+            if (Math.abs(f) < 0.10 && rho < 0.65) col = mix(col, P.heart, 0.45 * (1 - rho));
+            if (R() < 0.16 && rho > 0.20 && rho < 0.85) col = P.dark;
+            B = b0 + 0.12 + rho * 0.65 + R() * 0.12;
+            pt(at(a0 + f * 0.58, r, lift(r) + (R() - 0.5) * 0.04 * Lp), col, 1.9 + R() * 0.8, 0.86, B, c);
+          }
+
+          // 2. Luminous edge rim "chandini" words + delicate feathery pale-blush FUR halos
+          for (let j = 0; j <= 4; j++) {
+            const f = -1 + j / 2, r = pr(f) * Lp, q = at(a0 + f * 0.58, r, lift(r));
+            B = b0 + 0.72 + R() * 0.12;
+            pt(q, P.edge, 1.85, 0.94, B, c);
+            const out = nrm(add(sub(q, c), [(R() - 0.5) * 0.55 * Lp, (R() - 0.5) * 0.55 * Lp, (R() - 0.5) * 0.55 * Lp]));
+            ln(q, add(q, sc(nrm(add(out, [(R() - 0.5) * 0.65, (R() - 0.5) * 0.65, (R() - 0.5) * 0.65])), (0.07 + R() * 0.22) * Lp)), FUR, 0.46, B, 0);
+          }
+
+          // Delicate inner dark crimson vein
+          ln(at(a0, 0.10 * Lp, 0), at(a0, 0.74 * Lp, lift(0.74 * Lp)), P.dark, 0.22, b0 + 0.52, 0);
+
+          // 3. Hero crisp petal-aligned "chandini" word radiating outward from golden heart
+          const pMid = at(a0, pr(0) * Lp * 0.58, lift(pr(0) * Lp * 0.58) + 0.004 * s);
+          const tMid = nrm(sub(at(a0, pr(0) * Lp, lift(pr(0) * Lp)), c));
+          pushWord(G_ARR, pMid, c, tMid, [P.edge[0], P.edge[1], P.edge[2], 0.96], 0.042 * s, b0 + 0.34);
+        }
+
+        // Golden-yellow filaments + crisp delicate amber "chandini" anthers
+        for (let j = 0; j < 6; j++) {
+          const ang = j * (TAU / 6) + R() * 0.4, r = (0.28 + 0.16 * R()) * Lp;
+          const tip = at(ang, r, (0.44 + 0.14 * R()) * Lp);
+          B = b0 + 0.76;
+          ln(c, tip, [1.0, 0.88, 0.34], 0.55, B, 0);
+          pt(tip, mix([1.0, 0.56, 0.14], [1.0, 0.84, 0.30], R()), 2.2, 0.96, B + 0.08, c);
+          pt(add(tip, [(R() - 0.5) * 0.008 * s, (R() - 0.5) * 0.008 * s, (R() - 0.5) * 0.008 * s]), [1.0, 0.78, 0.24], 1.7, 0.90, B + 0.10, c);
+        }
+        B = b0;
+        for (let h = 0; h < 3; h++) pt(add(c, [(R() - 0.5) * 0.008, (R() - 0.5) * 0.008, (R() - 0.5) * 0.008]), [0.55, 0.78, 0.32], 1.9, 0.88, B, c);
+
+        // Subtle soft firework-flash burst aura at blossom heart when it opens!
+        pushWord(G_HALO, add(c, sc(n, 0.01 * s)), c, u, [1.0, 0.84, 0.42, 0.24], 0.048 * s, b0 + 0.15);
+
+        flowers.push({ c, n, s, P });
+        anchors.push(c);
+      }
+
+      function bud(c, d, b0) {
+        const [u, v] = basis(d), P = pick(PALETTES);
+        B = b0; CUR_O = c;
+        for (let j = 0; j < 24; j++) {
+          const a = R() * TAU, h = R() * 2 - 1, r = Math.sqrt(Math.max(0, 1 - h * h)) * 0.017 * (1 - 0.3 * h);
+          const q = add(add(add(c, sc(u, Math.cos(a) * r)), sc(v, Math.sin(a) * r)), sc(d, h * 0.028));
+          pt(q, h < -0.5 ? [0.46, 0.58, 0.22] : R() < 0.15 ? P.dark : mix(P.base, P.mid, (h + 1) / 2), 2.3, 1.0, b0, c);
+        }
+        for (let j = 0; j < 10; j++) {
+          const a = R() * TAU, q = add(c, add(sc(u, Math.cos(a) * 0.016), sc(v, Math.sin(a) * 0.016)));
+          ln(q, add(q, sc(nrm([R() - 0.5, R() - 0.5, R() - 0.5]), 0.012)), FUR, 0.42, b0, 0);
+        }
+        pushWord(G_ARR, c, c, d, [P.edge[0], P.edge[1], P.edge[2], 0.78], 0.032, b0 + 0.12);
+      }
+
+      function leaf(b, d, b0) {
+        const n = nrm(crs(d, [R() - 0.5, R() - 0.5, R() - 0.5]));
+        const side = nrm(crs(d, n)), Lf = 0.10 + 0.05 * R(), W = 0.036;
+        const cols = [[0.98, 0.42, 0.60], [0.90, 0.28, 0.48], [0.95, 0.55, 0.55], [0.75, 0.18, 0.35]];
+        const at = (t, w) => add(add(add(b, sc(d, t * Lf)), sc(side, w)), sc(n, Math.sin(t * PI) * 0.012 - w * w * 6));
+        CUR_O = b;
+        for (let j = 0; j < 32; j++) {
+          const t = R(), hw = W * Math.pow(Math.sin(PI * Math.pow(t, 0.8)), 0.9), w = (R() * 2 - 1) * hw, e = Math.abs(w) / (hw || 1);
+          B = b0 + t * 0.65;
+          let col = mix(pick(cols), [0.60, 0.08, 0.25], e * 0.5);
+          if (e < 0.12) col = [0.98, 0.78, 0.36];
+          if (R() < 0.08) col = [0.45, 0.05, 0.20];
+          pt(at(t, w), col, 2.25, 1.0, B, b);
+        }
+        for (let j = 0; j <= 16; j++) {
+          const t = j / 16, hw = W * Math.pow(Math.sin(PI * Math.pow(t, 0.8)), 0.9) * (1 + 0.12 * (j % 2));
+          B = b0 + 0.15 + t * 0.65;
+          for (const sg of [-1, 1]) {
+            const q = at(t, hw * sg);
+            pt(q, [1.0, 0.78, 0.86], 1.9, 1.0, B, b);
+            ln(q, add(q, sc(nrm(add(sc(side, sg), [(R() - 0.5) * 0.8, (R() - 0.5) * 0.8, (R() - 0.5) * 0.8])), 0.006 + R() * 0.012)), FUR, 0.42, B, 0);
+          }
+        }
+        ln(at(0, 0), at(0.95, 0), [1.0, 0.85, 0.48], 0.32, b0 + 0.7, 0);
+        pushWord(G_ARR, at(0.5, 0), b, d, [1.0, 0.80, 0.84, 0.78], 0.034, b0 + 0.4);
+        anchors.push(at(0.5, 0));
+      }
+
+      function grow(p, d, lg, rad, depth, d0 = 0) {
+        const n = 10, step = lg / n;
+        let cur = p, dir = d, prevRing = null;
+        for (let i = 1; i <= n; i++) {
+          dir = nrm(add(dir, [(RS() - 0.5) * 0.22, (RS() - 0.5) * 0.10 - 0.012 * depth, (RS() - 0.5) * 0.22]));
+          const nx = add(cur, sc(dir, step)), r = rad * (1 - 0.38 * i / n);
+          const [u, v] = basis(dir);
+          const bHere = (d0 + i * step) * K;
+          CUR_O = cur;
+
+          // Dense warm painted bark stippling (every fleck is "chandini"!)
+          const k = Math.max(4, Math.round(r * 340));
+          for (let j = 0; j < k; j++) {
+            const a = R() * TAU, rr = r * (0.85 + 0.25 * R()), t = R();
+            const lit = 0.5 + 0.5 * Math.cos(a - 0.85);
+            let col = pick(BARK);
+            // Subtle warm golden-rose firework reflection + cool moonlight rim!
+            col = mix(col, [0.76, 0.44, 0.34], lit * 0.38);
+            B = (d0 + (i - 1 + t) * step) * K;
+            pt(add(mix(cur, nx, t), add(sc(u, Math.cos(a) * rr), sc(v, Math.sin(a) * rr))), col, 1.9 + R() * 0.8, 0.92, B, cur);
+          }
+
+          // Soft poetic "chandini" whispers etched spiraling up the trunk & boughs
+          if (depth <= 2 && i % (depth === 0 ? 1 : 2) === 0) {
+            const a = R() * TAU;
+            const wp = add(nx, add(sc(u, Math.cos(a) * r * 1.06), sc(v, Math.sin(a) * r * 1.06)));
+            pushWord(G_ARR, wp, cur, dir, [0.92, 0.72, 0.62, 0.76], Math.max(0.038, r * 1.15), bHere);
+          }
+
+          const m = r > 0.02 ? 7 : 1, ring = [];
+          for (let j = 0; j < m; j++) {
+            const a = j / m * TAU + depth;
+            ring.push(m > 1 ? add(nx, add(sc(u, Math.cos(a) * r * 1.05), sc(v, Math.sin(a) * r * 1.05))) : nx);
+          }
+          if (prevRing && prevRing.length === m) {
+            for (let j = 0; j < m; j++) ln(prevRing[j], ring[j], [0.88, 0.62, 0.44], 0.18, bHere, 0);
+          } else {
+            ln(cur, nx, [0.92, 0.68, 0.46], 0.24, bHere, 0);
+          }
+          prevRing = ring;
+
+          if (depth >= MAX - 1 && i > 3 && RS() < 0.26) {
+            const o = nrm(add(sc(dir, 0.4), [RS() - 0.5, RS() - 0.15, RS() - 0.5]));
+            flower(add(nx, sc(o, 0.042)), o, 0.82 + 0.36 * RS(), bHere + 0.42 + RS() * 0.72);
+          }
+          if (depth >= MAX - 2 && i > 2 && RS() < 0.12) {
+            leaf(nx, nrm(add(sc(dir, 0.5), [RS() - 0.5, RS() - 0.6, RS() - 0.5])), bHere + 0.3 + RS() * 0.55);
+          }
+          cur = nx;
+        }
+
+        if (depth < MAX) {
+          const kids = depth === 0 ? 3 : (RS() < 0.38 ? 3 : 2);
+          for (let i = 0; i < kids; i++) {
+            const q = nrm(crs(dir, [RS() - 0.5, RS() - 0.5, RS() - 0.5]));
+            const a = 0.42 + RS() * 0.48;
+            let cd = nrm(add(sc(dir, Math.cos(a)), sc(q, Math.sin(a))));
+            cd = nrm(add(cd, sc(nrm([cur[0] + 1e-4, 0, cur[2]]), depth === 0 ? 0.22 : 0.36)));
+            grow(cur, cd, lg * (0.66 + RS() * 0.10), rad * 0.60, depth + 1, d0 + lg);
+          }
+        } else {
+          const m = 1 + Math.floor(RS() * 2);
+          for (let i = 0; i < m; i++) {
+            const o = nrm(add(sc(dir, 0.7), [RS() - 0.5, RS() - 0.3, RS() - 0.5]));
+            const c = add(cur, sc(o, 0.038 + RS() * 0.032));
+            const b0 = (d0 + lg) * K + 0.25 + RS() * 0.85;
+            RS() < 0.18 ? bud(c, o, b0) : flower(c, o, 0.84 + 0.36 * RS(), b0);
+          }
+          if (RS() < 0.32) leaf(cur, nrm(add(dir, [RS() - 0.5, -0.4, RS() - 0.5])), (d0 + lg) * K + 0.2);
+        }
+      }
+
+      grow([0, GROUND, 0], [0.06, 1.0, 0.02], 0.72, 0.082, 0);
+
+      // Choose prominent front-facing hero blossom for the Zoom / "Blossom" button
+      let heroFlower = flowers[0];
+      let bestScore = -1e9;
+      for (const fl of flowers) {
+        const score = -fl.c[2] * 1.35 - Math.hypot(fl.c[0] - 0.12, fl.c[1] - 0.32) * 0.55 + fl.s * 0.5 - fl.n[2] * 0.65;
+        if (score > bestScore) { bestScore = score; heroFlower = fl; }
+      }
+
+      // Root mound
+      for (let j = 0; j < 2800; j++) {
+        B = R() * 0.6;
+        const a = R() * TAU, r = 0.075 + (R() ** 2) * 0.22;
+        const p = [Math.cos(a) * r, GROUND + R() * 0.06 * Math.max(0, 1 - r * 4), Math.sin(a) * r];
+        pt(p, pick(BARK), 2.2, 1.0, B, p);
+      }
+
+      // Dreamy horizontal silver-blush etching veil behind canopy (from sakura.html)
+      for (let i = 0; i < 2400; i++) {
+        const b = 2.6 + R() * 2.2;
+        const c = pick(anchors), dx = 0.15 + R() * 0.48;
+        const y = c[1] + (R() - 0.5) * 0.08, z = c[2] + (R() - 0.5) * 0.25, x = c[0] + (R() - 0.5) * 0.30;
+        ln([x - dx, y, z], [x + dx, y + (R() - 0.5) * 0.02, z], [0.96, 0.88, 0.96], 0.048, b, 0);
+      }
+
+      // Lush shimmering pink petal carpet (every mote is "chandini"!)
+      const P0 = PALETTES[1];
+      for (let j = 0; j < 4200; j++) {
+        const b = 3.2 + R() * 3.8;
+        const a = R() * TAU, r = Math.sqrt(R()) * 1.62 * (0.35 + 0.65 * R());
+        const p = [Math.cos(a) * r, GROUND, Math.sin(a) * r];
+        pt(p, R() < 0.10 ? P0.dark : mix(P0.base, P0.edge, R()), 1.85, 0.55 * (1 - r / 1.72) + 0.22, b, p);
+      }
+      for (let j = 0; j < 220; j++) {
+        const a = R() * TAU, r = 0.22 + Math.sqrt(R()) * 1.48;
+        const p = [Math.cos(a) * r, GROUND + 0.008, Math.sin(a) * r];
+        const col = mix(P0.mid, P0.edge, R() * 0.85);
+        pushWord(G_ARR, p, p, [Math.cos(a + 0.4), 0, Math.sin(a + 0.4)], [col[0], col[1], col[2], 0.56 * (1 - r / 1.95) + 0.20], 0.048 + R() * 0.032, 3.8 + R() * 2.5);
+      }
+
+      // Distant floating golden champagne wish-lantern sparks / dream motes (full "chandini"!)
+      for (let j = 0; j < 72; j++) {
+        const p = [(R() * 2 - 1) * 2.4, GROUND + 0.2 + R() * 3.0, (R() * 2 - 1) * 1.8];
+        const col = R() < 0.6 ? [1.0, 0.84, 0.44] : [1.0, 0.72, 0.86];
+        pushWord(G_HALO, p, p, [1, 0.16, 0], [col[0], col[1], col[2], 0.36 + 0.24 * R()], 0.044 + R() * 0.036, 0.6 + R() * 3.0);
+      }
+
+
+      const NF = 150, OUT = [], FILL = [];
+      for (let j = 0; j <= 8; j++) { const f = -1 + j / 4, r = pr(f); OUT.push([Math.cos(f * 0.6) * r, Math.sin(f * 0.6) * r]); }
+      for (let j = 0; j < 18; j++) { const f = R() * 2 - 1, rho = Math.sqrt(R()) * 0.95, r = Math.max(0.1, pr(f) * rho); FILL.push([Math.cos(f * 0.6) * r, Math.sin(f * 0.6) * r, rho]); }
+      const PER = OUT.length + FILL.length;
+      const fp = [];
+      const spawnPetal = (o, init) => {
+        const s = pick(flowers);
+        o.p = s.c.slice();
+        if (init) o.p[1] = GROUND + R() * (s.c[1] - GROUND);
+        o.v = [0.03 + 0.06 * R(), -(0.065 + 0.08 * R()), (R() - 0.5) * 0.06];
+        o.a = [R() * 6.3, R() * 6.3, R() * 6.3];
+        o.w = [(R() - 0.5) * 2.8, (R() - 0.5) * 2.8, (R() - 0.5) * 1.9];
+        o.s = 0.034 + 0.016 * R();
+        o.rest = 0; o.age = init ? 1 : 0; o.P = pick(PALETTES);
+        o.showWord = R() < 0.42; o.ph = R();
+      };
+      for (let i = 0; i < NF; i++) { const o = { start: 4.5 + i * 0.05 }; spawnPetal(o, false); fp.push(o); }
+
+
+      const MAX_FW = 6;
+      const FW_PARTICLES = 96;          // silky cascading sparks per burst
+      const MAX_FW_PTS = MAX_FW * (1 + FW_PARTICLES);
+      const MAX_FW_LINES = MAX_FW * FW_PARTICLES * 2;
+      const MAX_FW_GLYPHS = MAX_FW * 8; // 8 letters c-h-a-n-d-i-n-i per poetic starburst!
+
+      const FW_PALETTES = [
+        { name: 'rosegold', core: [1.00, 0.94, 0.78], mid: [1.00, 0.68, 0.52], tail: [0.95, 0.30, 0.50], sky: [0.22, 0.08, 0.14] },
+        { name: 'sakura', core: [1.00, 0.92, 0.96], mid: [1.00, 0.54, 0.76], tail: [0.82, 0.22, 0.64], sky: [0.20, 0.06, 0.16] },
+        { name: 'champagne', core: [1.00, 0.97, 0.84], mid: [1.00, 0.82, 0.44], tail: [0.90, 0.48, 0.24], sky: [0.20, 0.12, 0.08] },
+        { name: 'moonlilac', core: [0.95, 0.94, 1.00], mid: [0.84, 0.62, 0.98], tail: [0.98, 0.42, 0.70], sky: [0.14, 0.08, 0.22] },
+      ];
+
+      const fireworks = [];
+      let nextFwTimer = 0.7;
+
+      function launchFirework(targetX, targetY, targetZ, forceWord = false) {
+        if (fireworks.length >= MAX_FW) fireworks.shift();
+        const pal = pick(FW_PALETTES);
+        const kind = forceWord ? 2 : (R() < 0.34 ? 2 : (R() < 0.5 ? 0 : 1)); // 0=peony, 1=willow, 2=chandini ring
+        const startX = targetX + (R() - 0.5) * 0.32;
+        const startY = GROUND + 0.02;
+        const startZ = targetZ;
+        const riseDur = 0.95 + R() * 0.35;
+
+        // Precompute silky spherical burst directions
+        const sparks = [];
+        for (let i = 0; i < FW_PARTICLES; i++) {
+          // Fibonacci sphere + slight organic jitter for breathtaking peony symmetry!
+          const y = 1 - (i / (FW_PARTICLES - 1)) * 2;
+          const rad = Math.sqrt(Math.max(0, 1 - y * y));
+          const th = i * 2.3999632 + (R() - 0.5) * 0.18;
+          const speed = (kind === 1 ? (0.42 + 0.45 * R()) : (0.55 + 0.32 * R())) * (kind === 2 ? 0.92 : 1.0);
+          sparks.push({
+            vx: Math.cos(th) * rad * speed + (R() - 0.5) * 0.08,
+            vy: y * speed * (kind === 1 ? 0.75 : 0.92) + (R() - 0.5) * 0.08,
+            vz: Math.sin(th) * rad * speed * 0.55,
+            flicker: R() * TAU,
+            lenMul: 0.7 + 0.6 * R(),
+          });
+        }
+
+        // 8 "chandini" letter ring rays expanding poetically in tight readable sky arcs!
+        const ring = [];
+        for (let i = 0; i < 8; i++) {
+          const ang = (i - 3.5) * 0.26 + (kind === 2 ? 0 : (R() - 0.5) * 0.08);
+          const sp = kind === 2 ? 0.42 : 0.30;
+          ring.push({
+            vx: (i - 3.5) * 0.095,
+            vy: Math.cos(ang * 1.4) * 0.18 + 0.10,
+            vz: Math.sin(i * 0.8) * 0.05,
+            sp,
+          });
+        }
+
+        fireworks.push({
+          sx: startX, sy: startY, sz: startZ,
+          tx: targetX, ty: targetY, tz: targetZ,
+          riseDur, age: 0, burstDur: kind === 1 ? 4.2 : 3.2,
+          bursting: false, pal, kind, sparks, ring,
+        });
+      }
+
+      // Seed 3 poetic mid-bloom fireworks cleanly framing the canopy!
+      function seedDreamSky() {
+        launchFirework(-1.26, 1.18, 1.25, true);
+        fireworks[0].age = fireworks[0].riseDur + 0.62;
+        fireworks[0].bursting = true;
+        launchFirework(1.24, 1.12, 1.38, false);
+        fireworks[1].age = fireworks[1].riseDur + 0.45;
+        fireworks[1].bursting = true;
+        launchFirework(0.08, 1.56, 1.55, false);
+        fireworks[2].age = fireworks[2].riseDur + 0.28;
+        fireworks[2].bursting = true;
+      }
+
+      // =========================================================================
+      // 6. WEBGL SHADERS (Moody Twilight + Sakura Points + Lines + Glyphs + Bloom)
+      // =========================================================================
+      const compile = (t, s) => {
+        const o = gl.createShader(t);
+        gl.shaderSource(o, s);
+        gl.compileShader(o);
+        if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) {
+          console.error(gl.getShaderInfoLog(o), '\n', s);
+          throw new Error(gl.getShaderInfoLog(o));
+        }
+        return o;
+      };
+      const link = (vs, fs) => {
+        const p = gl.createProgram();
+        gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+        gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+        return p;
+      };
+
+      // --- 6A. Dreamy Twilight Sky with Live Ambient Firework Glow ---
+      const BG_VS = `attribute vec2 aPos; varying vec2 vUv; void main(){ vUv=aPos*0.5+0.5; gl_Position=vec4(aPos,0.9999,1.0); }`;
+      const BG_FS = `
+    precision highp float;
+    varying vec2 vUv;
+    uniform float uAsp, uT, uYaw, uPitch;
+    uniform vec3 uFwPos0, uFwPos1, uFwPos2;
+    uniform vec3 uFwCol0, uFwCol1, uFwCol2;
+
+    void main() {
+      vec2 p = vUv * 2.0 - 1.0;
+      p.x *= uAsp;
+      vec2 sh = vec2(-uYaw * 0.12, -uPitch * 0.10);
+
+      // Deep velvety midnight-plum -> twilight indigo sky
+      vec3 col = mix(vec3(0.036, 0.013, 0.048), vec3(0.008, 0.004, 0.018), smoothstep(-0.75, 0.98, p.y));
+
+      // Warm backlit sakura-rose cloud glow behind the canopy
+      vec2 c1 = (p + sh - vec2(0.04, 0.08)) * vec2(0.84, 0.96);
+      col += exp(-dot(c1, c1) * 1.45) * vec3(0.14, 0.032, 0.088) * (0.94 + 0.08 * sin(uT * 0.45));
+
+      // Soft distant moon glow in upper-left twilight
+      vec2 mp = p + sh - vec2(-0.56 * uAsp * 0.52, 0.54);
+      float m2 = dot(mp, mp);
+      col += exp(-m2 * 2.0) * vec3(0.055, 0.068, 0.130);
+      col += exp(-m2 * 56.0) * vec3(0.32, 0.34, 0.46);
+
+      // Soft drifting stars tucked in the upper sky
+      vec2 sg = floor((p + sh * 0.4) * 44.0);
+      float sr = fract(sin(dot(sg, vec2(127.1, 311.7))) * 43758.5453);
+      if (sr > 0.992 && p.y > -0.1) {
+        vec2 sc2 = fract((p + sh * 0.4) * 44.0) - 0.5;
+        float tw = 0.55 + 0.45 * sin(uT * 2.2 + sr * 900.0);
+        col += exp(-dot(sc2, sc2) * 32.0) * tw * vec3(0.55, 0.50, 0.62) * smoothstep(-0.1, 0.55, p.y);
+      }
+
+      // Live ambient sky illumination from active fireworks!
+      col += exp(-dot(p - uFwPos0.xy, p - uFwPos0.xy) * 1.25) * uFwCol0;
+      col += exp(-dot(p - uFwPos1.xy, p - uFwPos1.xy) * 1.25) * uFwCol1;
+      col += exp(-dot(p - uFwPos2.xy, p - uFwPos2.xy) * 1.25) * uFwCol2;
+
+      // Soft twilight ground mist
+      float mist = exp(-pow(max(abs(p.y + 0.72), 0.0001), 1.65) * 4.2) * (0.7 + 0.3 * sin(p.x * 2.0 + uT * 0.25));
+      col += mist * vec3(0.088, 0.025, 0.064);
+
+      float vig = smoothstep(2.05, 0.45, length(p * vec2(0.68, 0.85)));
+      col *= (0.30 + 0.70 * vig);
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+      // --- 6B. Every SINGLE Particle / Point Renders the Crisp Word "chandini"! ---
+      const PT_VS = `
+    precision highp float;
+    attribute vec3 aP, aO;
+    attribute vec4 aC;
+    attribute float aSz, aPh, aB;
+    uniform float uT, uYaw, uPitch, uAsp, uViewH, uF, uDist, uDyn, uMaxPs;
+    uniform vec3 uTarget;
+    varying vec4 vC;
+    varying float vAng;
+
+    void main() {
+      float g = uDyn > 0.5 ? 1.0 : clamp((uT - aB) / 0.62, 0.0, 1.0);
+      float ease = 1.0 - pow(max(1.0 - g, 0.0001), 3.0);
+      vec3 p = uDyn > 0.5 ? aP : mix(aO, aP, ease);
+
+      if (uDyn < 0.5) {
+        float h = max(p.y + 1.20, 0.0);
+        float sw = h * h * 0.020;
+        p.x += sin(uT * 0.70 + p.y * 1.3 + p.z) * sw;
+        p.z += cos(uT * 0.55 + p.x * 1.1) * sw;
+        p += 0.0024 * h * vec3(sin(uT * 3.0 + aPh * 40.0), cos(uT * 2.7 + aPh * 31.0), sin(uT * 2.3 + aPh * 17.0));
+        p *= 1.0 + 0.008 * sin(uT * 0.80);
+      }
+
+      vec3 q = p - uTarget;
+      float cy = cos(uYaw), sy = sin(uYaw);
+      q = vec3(cy * q.x + sy * q.z, q.y, -sy * q.x + cy * q.z);
+      float cp = cos(uPitch), sp = sin(uPitch);
+      q = vec3(q.x, cp * q.y - sp * q.z, sp * q.y + cp * q.z);
+
+      float w = q.z + uDist;
+      float zn = clamp((w - 0.15) / 8.0, 0.0, 1.0) * 2.0 - 1.0;
+      gl_Position = vec4(q.x * uF / uAsp, q.y * uF, zn * max(w, 0.15), max(w, 0.15));
+
+      float pop = uDyn > 0.5 ? 1.0 : g * (1.0 + 0.55 * sin(g * 3.14159265));
+      // Aspect- & DPI-invariant sizing: words scale strictly with tree pixel height across every screen!
+      float pxScale = (uViewH / 920.0) * (uF / 2.45);
+      float basePs = uDyn > 0.5
+        ? (aSz * 6.80 * (uViewH / 920.0) * uF / max(w, 0.35))
+        : (aSz * 9.80 * pxScale / max(w, 0.35));
+      gl_PointSize = clamp(basePs * pop, 0.0, uMaxPs);
+      if (uDyn < 0.5 && aB > 900.0) gl_PointSize = 0.0;
+
+      float tw = uDyn > 0.5 ? 1.0 : (0.86 + 0.14 * sin(uT * 1.8 + aPh * 6.283));
+      float fog = clamp(1.30 - (w - uDist) * 0.25, 0.46, 1.06);
+      float flash = uDyn > 0.5 ? 0.0 : sin(g * 3.14159265) * 0.48;
+      vec3 col = aC.rgb * fog + flash * vec3(0.95, 0.68, 0.55);
+      vC = vec4(clamp(col, 0.0, 1.2), aC.a * tw * (uDyn > 0.5 ? 1.0 : g));
+      // Organic woven tilt (±42°) so overlapping "chandini" words read like silk petals
+      vAng = (aPh - 0.5) * 1.45 + sin(uT * 0.65 + aPh * 12.0) * 0.08;
+    }
+  `;
+      const PT_FS = `
+    precision highp float;
+    uniform sampler2D uWordTex;
+    uniform float uSoft;
+    varying vec4 vC;
+    varying float vAng;
+    void main() {
+      // Rotate gl_PointCoord gently around center so every single particle spells "chandini"!
+      vec2 uv = gl_PointCoord - 0.5;
+      float ca = cos(vAng), sa = sin(vAng);
+      vec2 ruv = vec2(ca * uv.x - sa * uv.y, sa * uv.x + ca * uv.y) + 0.5;
+      if (ruv.x < 0.0 || ruv.x > 1.0 || ruv.y < 0.0 || ruv.y > 1.0) discard;
+      float m = texture2D(uWordTex, ruv).a;
+      if (uSoft < 0.5 && m < 0.16) discard;
+      float a = smoothstep(0.06, 0.48, m) * vC.a * (uSoft > 0.5 ? 1.15 : 0.90);
+      gl_FragColor = vec4(vC.rgb * (0.94 + 0.28 * m), clamp(a, 0.0, 1.0));
+    }
+  `;
+
+      // --- 6C. Feathery Fur, Stamens, Depth Hatching & Firework Trails ---
+      const LN_VS = `
+    precision highp float;
+    attribute vec3 aP, aC;
+    attribute float aA, aPh, aB, aK;
+    uniform float uT, uYaw, uPitch, uAsp, uF, uDist, uDyn;
+    uniform vec3 uTarget;
+    varying vec4 vC;
+    void main() {
+      vec3 p = aP;
+      if (uDyn < 0.5) {
+        float h = max(p.y + 1.20, 0.0);
+        float sw = h * h * 0.020;
+        p.x += sin(uT * 0.70 + p.y * 1.3 + p.z) * sw;
+        p.z += cos(uT * 0.55 + p.x * 1.1) * sw;
+        p *= 1.0 + 0.008 * sin(uT * 0.80);
+      }
+      vec3 q = p - uTarget;
+      float cy = cos(uYaw), sy = sin(uYaw);
+      q = vec3(cy * q.x + sy * q.z, q.y, -sy * q.x + cy * q.z);
+      float cp = cos(uPitch), sp = sin(uPitch);
+      q = vec3(q.x, cp * q.y - sp * q.z, sp * q.y + cp * q.z);
+      float w = q.z + uDist;
+      float zn = clamp((w - 0.15) / 8.0, 0.0, 1.0) * 2.0 - 1.0;
+      gl_Position = vec4(q.x * uF / uAsp, q.y * uF, zn * max(w, 0.15), max(w, 0.15));
+      float g = uDyn > 0.5 ? 1.0 : clamp((uT - aB) / 0.55, 0.0, 1.0);
+      float tw = uDyn > 0.5 ? 1.0 : (0.85 + 0.15 * sin(uT * 1.7 + aPh * 6.283));
+      vC = vec4(aC, aA * g * tw);
+    }
+  `;
+      const LN_FS = `precision mediump float; varying vec4 vC; void main(){ gl_FragColor = vC; }`;
+
+      // --- 6D. Oriented Glowing Italic "chandini" Glyph Billboards ---
+      const GL_VS = `
+    precision highp float;
+    attribute vec3 aPos, aOrigin, aTangent;
+    attribute vec4 aCol;
+    attribute vec2 aCorner, aUV, aSize, aAnim;
+    uniform float uT, uYaw, uPitch, uAsp, uF, uDist, uDyn;
+    uniform vec3 uTarget;
+    varying vec2 vUV;
+    varying vec4 vCol;
+
+    vec3 rotCam(vec3 p) {
+      float cy = cos(uYaw), sy = sin(uYaw);
+      vec3 q = vec3(cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z);
+      float cp = cos(uPitch), sp = sin(uPitch);
+      return vec3(q.x, cp * q.y - sp * q.z, sp * q.y + cp * q.z);
+    }
+
+    void main() {
+      float g = uDyn > 0.5 ? 1.0 : clamp((uT - aAnim.x) / 0.72, 0.0, 1.0);
+      float ease = 1.0 - pow(max(1.0 - g, 0.0001), 3.0);
+      float pop = uDyn > 0.5 ? 1.0 : ease * (1.0 + 0.25 * sin(g * 3.14159265));
+      vec3 pWorld = uDyn > 0.5 ? aPos : mix(aOrigin, aPos, ease);
+
+      if (uDyn < 0.5) {
+        float h = max(pWorld.y + 1.20, 0.0);
+        float sw = h * h * 0.020;
+        pWorld.x += sin(uT * 0.70 + pWorld.y * 1.3 + pWorld.z) * sw;
+        pWorld.z += cos(uT * 0.55 + pWorld.x * 1.1) * sw;
+        pWorld *= 1.0 + 0.008 * sin(uT * 0.80);
+      }
+
+      vec3 pView = rotCam(pWorld - uTarget);
+      vec3 tView = rotCam(aTangent);
+      vec2 t2 = tView.xy;
+      float tl = length(t2);
+      vec2 dir2 = (tl > 0.001) ? (t2 / tl) : vec2(1.0, 0.0);
+      if (dir2.x < 0.0) dir2 = -dir2;
+      vec2 perp2 = vec2(-dir2.y, dir2.x);
+      pView.xy += dir2 * (aCorner.x * aSize.y * pop) + perp2 * (aCorner.y * aSize.x * pop);
+
+      float w = pView.z + uDist;
+      float zn = clamp((w - 0.15) / 8.0, 0.0, 1.0) * 2.0 - 1.0;
+      gl_Position = vec4(pView.x * uF / uAsp, pView.y * uF, zn * max(w, 0.15), max(w, 0.15));
+
+      float flash = uDyn > 0.5 ? 0.0 : sin(g * 3.14159265) * 0.35;
+      vCol = vec4(aCol.rgb + flash * vec3(1.0, 0.78, 0.65), aCol.a * (uDyn > 0.5 ? 1.0 : smoothstep(0.0, 0.2, g)));
+      vUV = aUV;
+    }
+  `;
+      const GL_FS = `
+    precision highp float;
+    uniform sampler2D uAtlas;
+    varying vec2 vUV;
+    varying vec4 vCol;
+    void main() {
+      float m = texture2D(uAtlas, vUV).a;
+      if (m < 0.06) discard;
+      gl_FragColor = vec4(clamp(vCol.rgb * (0.95 + 0.25 * m), 0.0, 1.2), clamp(m * vCol.a, 0.0, 1.0));
+    }
+  `;
+
+      // --- 6E. Soft Dreamy Multi-Scale Gaussian Bloom ---
+      const POST_VS = `attribute vec2 aPos; varying vec2 vUv; void main(){ vUv=aPos*0.5+0.5; gl_Position=vec4(aPos,0.,1.); }`;
+      const BRIGHT_FS = `
+    precision highp float; varying vec2 vUv; uniform sampler2D uTex;
+    void main() {
+      vec3 c = texture2D(uTex, vUv).rgb;
+      float l = max(max(c.r, c.g), c.b);
+      float s = clamp((l - 0.60) / 0.46, 0.0, 1.0);
+      gl_FragColor = vec4(c * s * s, 1.0);
+    }
+  `;
+      const BLUR_FS = `
+    precision highp float; varying vec2 vUv; uniform sampler2D uTex; uniform vec2 uDir;
+    void main() {
+      vec3 sum = texture2D(uTex, vUv).rgb * 0.227027;
+      sum += texture2D(uTex, vUv + uDir * 1.384615).rgb * 0.316216;
+      sum += texture2D(uTex, vUv - uDir * 1.384615).rgb * 0.316216;
+      sum += texture2D(uTex, vUv + uDir * 3.230769).rgb * 0.070270;
+      sum += texture2D(uTex, vUv - uDir * 3.230769).rgb * 0.070270;
+      gl_FragColor = vec4(sum, 1.0);
+    }
+  `;
+      const COMP_FS = `
+    precision highp float; varying vec2 vUv;
+    uniform sampler2D uScene, uB1, uB2;
+    void main() {
+      vec3 s = texture2D(uScene, vUv).rgb;
+      vec3 b1 = texture2D(uB1, vUv).rgb;
+      vec3 b2 = texture2D(uB2, vUv).rgb;
+      // Silky dreamlike firework & blossom glow (rich crimson velvet + glowing sparks)
+      vec3 col = s + b1 * 0.30 + b2 * 0.38;
+      col = col / (vec3(1.0) + col * 0.34);
+      col = pow(max(col, vec3(0.0001)), vec3(0.95));
+      vec2 vp = vUv - 0.5;
+      col *= mix(1.0, 0.78, smoothstep(0.35, 0.88, length(vp * vec2(1.12, 1.05))));
+      float d = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+      col += d * (1.0 / 255.0);
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }
+  `;
+
+      const progBg = link(BG_VS, BG_FS);
+      const progPt = link(PT_VS, PT_FS);
+      const progLn = link(LN_VS, LN_FS);
+      const progGl = link(GL_VS, GL_FS);
+      const progBright = link(POST_VS, BRIGHT_FS);
+      const progBlur = link(POST_VS, BLUR_FS);
+      const progComp = link(POST_VS, COMP_FS);
+      const atlasTex = createWordTexture();
+
+      const mkBuf = (data, dyn = false) => {
+        const b = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, b);
+        gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+        return b;
+      };
+      const quadBuf = mkBuf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
+
+      const bS = mkBuf(new Float32Array(S)); const nS = S.length / 13;
+      const bL = mkBuf(new Float32Array(L)); const nL = L.length / 10;
+      const bG = mkBuf(new Float32Array(G_ARR)); const nG = G_ARR.length / G_STRIDE;
+      const bGH = mkBuf(new Float32Array(G_HALO)); const nGH = G_HALO.length / G_STRIDE;
+
+      // Dynamic buffers (falling petals + live fireworks + sky "chandini" burst rings)
+      const fPtArr = new Float32Array(NF * PER * 13);
+      const fLnArr = new Float32Array(NF * OUT.length * 2 * 10);
+      const fGlArr = new Float32Array(NF * 6 * G_STRIDE);
+      const fwPtArr = new Float32Array(MAX_FW_PTS * 13);
+      const fwLnArr = new Float32Array(MAX_FW_LINES * 10);
+      const fwGlArr = new Float32Array(MAX_FW_GLYPHS * 6 * G_STRIDE);
+
+      const bFPt = mkBuf(fPtArr, true), bFLn = mkBuf(fLnArr, true), bFGl = mkBuf(fGlArr, true);
+      const bFwPt = mkBuf(fwPtArr, true), bFwLn = mkBuf(fwLnArr, true), bFwGl = mkBuf(fwGlArr, true);
+
+      function bindPt(buf) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        const bytes = 13 * 4;
+        const set = (n, sz, off) => { const l = gl.getAttribLocation(progPt, n); if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, bytes, off * 4); } };
+        set('aP', 3, 0); set('aO', 3, 3); set('aC', 4, 6); set('aSz', 1, 10); set('aPh', 1, 11); set('aB', 1, 12);
+      }
+      const offPt = () => ['aP', 'aO', 'aC', 'aSz', 'aPh', 'aB'].forEach(n => { const l = gl.getAttribLocation(progPt, n); if (l >= 0) gl.disableVertexAttribArray(l); });
+
+      function bindLn(buf) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        const bytes = 10 * 4;
+        const set = (n, sz, off) => { const l = gl.getAttribLocation(progLn, n); if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, bytes, off * 4); } };
+        set('aP', 3, 0); set('aC', 3, 3); set('aA', 1, 6); set('aPh', 1, 7); set('aB', 1, 8); set('aK', 1, 9);
+      }
+      const offLn = () => ['aP', 'aC', 'aA', 'aPh', 'aB', 'aK'].forEach(n => { const l = gl.getAttribLocation(progLn, n); if (l >= 0) gl.disableVertexAttribArray(l); });
+
+      function bindGl(buf) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        const bytes = G_STRIDE * 4;
+        const set = (n, sz, off) => { const l = gl.getAttribLocation(progGl, n); if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, bytes, off * 4); } };
+        set('aPos', 3, 0); set('aOrigin', 3, 3); set('aTangent', 3, 6); set('aCol', 4, 9);
+        set('aCorner', 2, 13); set('aUV', 2, 15); set('aSize', 2, 17); set('aAnim', 2, 19);
+      }
+      const offGl = () => ['aPos', 'aOrigin', 'aTangent', 'aCol', 'aCorner', 'aUV', 'aSize', 'aAnim'].forEach(n => { const l = gl.getAttribLocation(progGl, n); if (l >= 0) gl.disableVertexAttribArray(l); });
+
+      function writeQuadTo(arr, idx, p, tan, col, hSz, wSz, u0, v0, u1, v1, ph) {
+        const cs = [[-0.5, -0.5, u0, v1], [0.5, -0.5, u1, v1], [-0.5, 0.5, u0, v0], [-0.5, 0.5, u0, v0], [0.5, -0.5, u1, v1], [0.5, 0.5, u1, v0]];
+        for (let k = 0; k < 6; k++) {
+          const q = cs[k];
+          arr[idx++] = p[0]; arr[idx++] = p[1]; arr[idx++] = p[2];
+          arr[idx++] = p[0]; arr[idx++] = p[1]; arr[idx++] = p[2];
+          arr[idx++] = tan[0]; arr[idx++] = tan[1]; arr[idx++] = tan[2];
+          arr[idx++] = col[0]; arr[idx++] = col[1]; arr[idx++] = col[2]; arr[idx++] = col[3];
+          arr[idx++] = q[0]; arr[idx++] = q[1]; arr[idx++] = q[2]; arr[idx++] = q[3];
+          arr[idx++] = hSz; arr[idx++] = wSz; arr[idx++] = -10.0; arr[idx++] = ph;
+        }
+        return idx;
+      }
+
+      function updPetals(dt, t) {
+        let pi = 0, li = 0, gi = 0;
+        for (let i = 0; i < NF; i++) {
+          const o = fp[i], wait = t < o.start;
+          if (!wait) {
+            if (o.rest > 0) {
+              o.rest -= dt;
+              const k = Math.exp(-dt * 3.5);
+              o.sv[0] *= k; o.sv[1] *= k; o.w[1] *= k;
+              o.p[0] += o.sv[0] * dt; o.p[2] += o.sv[1] * dt; o.a[1] += o.w[1] * dt;
+              const tgt = PI / 2 + Math.round((o.a[0] - PI / 2) / PI) * PI;
+              o.a[0] += (tgt - o.a[0]) * Math.min(1, dt * 6);
+              if (o.rest <= 0) spawnPetal(o, false);
+            } else {
+              o.age += dt;
+              const hgt = o.p[1] - GROUND, land = Math.max(0, 1 - hgt / 0.22), ease = land * land;
+              const vx = (o.v[0] + Math.sin(t * 0.6 + i) * 0.05) * (1 - 0.5 * ease) + Math.sin(t * 2.2 + i * 3) * 0.04 * ease;
+              const vz = (o.v[2] + Math.cos(t * 0.5 + i * 1.7) * 0.04) * (1 - 0.5 * ease) + Math.cos(t * 1.9 + i * 2) * 0.03 * ease;
+              const vy = Math.min(-0.018, o.v[1] * (1 + 0.4 * Math.sin(t * 2 + i)) * (1 - 0.75 * ease));
+              o.p[0] += vx * dt; o.p[1] += vy * dt; o.p[2] += vz * dt;
+              o.a[0] += o.w[0] * (1 - ease) * dt; o.a[1] += o.w[1] * (1 - 0.6 * ease) * dt; o.a[2] += o.w[2] * (1 - ease) * dt;
+              if (land > 0) {
+                const tgt = PI / 2 + Math.round((o.a[0] - PI / 2) / PI) * PI;
+                o.a[0] += (tgt - o.a[0]) * Math.min(1, dt * (1 + 7 * ease));
+              }
+              if (hgt <= 0.004) { o.p[1] = GROUND + 0.004; o.sv = [vx * 1.4, vz * 1.4]; o.rest = 4 + R() * 5; }
+            }
+          }
+          const al = wait ? 0 : Math.min(1, o.age * 1.5) * (o.rest > 0 ? Math.min(1, o.rest / 2.4) : 1);
+          const [x, y, z] = o.a, cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z);
+          const tf = (a, b) => {
+            a *= o.s; b *= o.s;
+            const X = a * cz - b * sz, Y = a * sz + b * cz, Y2 = Y * cx, Z2 = Y * sx;
+            return [o.p[0] + X * cy + Z2 * sy, o.p[1] + Y2, o.p[2] - X * sy + Z2 * cy];
+          };
+          const op = OUT.map(([a, b]) => tf(a, b));
+          for (const q of op) { fPtArr.set([q[0], q[1], q[2], q[0], q[1], q[2], o.P.edge[0], o.P.edge[1], o.P.edge[2], al, 2.0, o.ph, -10], pi); pi += 13; }
+          for (const [a, b, rho] of FILL) {
+            const q = tf(a, b);
+            const c = rho < 0.3 ? mix(o.P.heart, o.P.base, rho / 0.3) : mix(o.P.base, o.P.mid, rho);
+            fPtArr.set([q[0], q[1], q[2], q[0], q[1], q[2], c[0], c[1], c[2], al, 2.35, o.ph, -10], pi); pi += 13;
+          }
+          for (let k = 0; k < op.length; k++) {
+            const q = op[k], r = op[(k + 1) % op.length];
+            fLnArr.set([q[0], q[1], q[2], FUR[0], FUR[1], FUR[2], 0.38 * al, o.ph, -10, 0, r[0], r[1], r[2], FUR[0], FUR[1], FUR[2], 0.38 * al, o.ph, -10, 0], li); li += 20;
+          }
+          if (o.showWord && al > 0.01) {
+            gi = writeQuadTo(fGlArr, gi, [o.p[0], o.p[1], o.p[2]], [Math.cos(o.a[1]), Math.sin(o.a[2]) * 0.4, Math.sin(o.a[1])], [o.P.edge[0], o.P.edge[1], o.P.edge[2], al * 0.78], 0.062, 0.062, 0.0, 0.0, 1.0, 1.0, o.ph);
+          } else {
+            gi = writeQuadTo(fGlArr, gi, o.p, [1, 0, 0], [0, 0, 0, 0], 0, 0, 0, 0, 0, 0, 0);
+          }
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, bFPt); gl.bufferSubData(gl.ARRAY_BUFFER, 0, fPtArr);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bFLn); gl.bufferSubData(gl.ARRAY_BUFFER, 0, fLnArr);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bFGl); gl.bufferSubData(gl.ARRAY_BUFFER, 0, fGlArr);
+      }
+
+      // Dynamic sky fireworks glow array exposed to BG_FS
+      const fwGlow = [
+        { pos: [0, 0, 0], col: [0, 0, 0] },
+        { pos: [0, 0, 0], col: [0, 0, 0] },
+        { pos: [0, 0, 0], col: [0, 0, 0] },
+      ];
+
+      let activeFwPt = 0, activeFwLn = 0, activeFwGl = 0;
+
+      function updFireworks(dt, t, uF = 2.4, uDist = 3.55, focus = [0, 0.24, 0]) {
+        nextFwTimer -= dt;
+        if (nextFwTimer <= 0) {
+          const tx = (R() < 0.5 ? -1 : 1) * (0.55 + R() * 1.15) + (R() - 0.5) * 0.3;
+          const ty = 0.65 + R() * 0.85;
+          const tz = 0.85 + R() * 0.95;
+          launchFirework(tx, ty, tz, false);
+          nextFwTimer = 1.65 + R() * 1.55;
+        }
+
+        let pi = 0, li = 0, gi = 0;
+        for (let g = 0; g < 3; g++) { fwGlow[g].col = [0, 0, 0]; }
+        let glowSlot = 0;
+
+        for (let fi = fireworks.length - 1; fi >= 0; fi--) {
+          const fw = fireworks[fi];
+          fw.age += dt;
+          if (fw.age >= fw.riseDur + fw.burstDur) {
+            fireworks.splice(fi, 1);
+            continue;
+          }
+
+          if (fw.age < fw.riseDur) {
+            // Ascending comet rocket trail!
+            const u = fw.age / fw.riseDur;
+            const eu = 1 - Math.pow(1 - u, 2.2);
+            const rx = fw.sx + (fw.tx - fw.sx) * eu;
+            const ry = fw.sy + (fw.ty - fw.sy) * eu;
+            const rz = fw.sz + (fw.tz - fw.sz) * eu;
+            const prevU = Math.max(0, u - 0.08);
+            const ep = 1 - Math.pow(1 - prevU, 2.2);
+            const px = fw.sx + (fw.tx - fw.sx) * ep;
+            const py = fw.sy + (fw.ty - fw.sy) * ep;
+            const pz = fw.sz + (fw.tz - fw.sz) * ep;
+            fwPtArr.set([rx, ry, rz, rx, ry, rz, 1.0, 0.92, 0.72, 1.0, 5.5, 0, -10], pi); pi += 13;
+            fwLnArr.set([rx, ry, rz, 1.0, 0.86, 0.56, 0.85, 0, -10, 0, px, py, pz, 0.95, 0.42, 0.34, 0.0, 0, -10, 0], li); li += 20;
+          } else {
+            // Silky blooming peony / willow / "chandini" poetic sky starburst!
+            const bt = fw.age - fw.riseDur;
+            const prog = bt / fw.burstDur;
+            const drag = fw.kind === 1 ? 1.05 : 1.55;
+            const grav = fw.kind === 1 ? 0.24 : 0.14;
+            const move = (1 - Math.exp(-drag * bt)) / drag;
+            const prevBt = Math.max(0, bt - (fw.kind === 1 ? 0.28 : 0.18));
+            const prevMove = (1 - Math.exp(-drag * prevBt)) / drag;
+            const fade = Math.max(0, 1 - Math.pow(prog, fw.kind === 1 ? 1.6 : 1.9));
+
+            if (glowSlot < 3) {
+              const skyFade = Math.exp(-bt * 1.45) * 0.95;
+              const gz = Math.max(0.6, fw.tz - focus[2] + uDist);
+              fwGlow[glowSlot].pos = [((fw.tx - focus[0]) * uF) / gz, ((fw.ty - focus[1]) * uF) / gz, 0];
+              fwGlow[glowSlot].col = [fw.pal.sky[0] * skyFade, fw.pal.sky[1] * skyFade, fw.pal.sky[2] * skyFade];
+              glowSlot++;
+            }
+
+            // Flash halo dot right at burst center during first 0.28s
+            if (bt < 0.35) {
+              const fa = Math.max(0, 1 - bt / 0.35);
+              fwPtArr.set([fw.tx, fw.ty, fw.tz, fw.tx, fw.ty, fw.tz, fw.pal.core[0], fw.pal.core[1], fw.pal.core[2], fa * 0.95, 16.0 * (0.6 + fa), 0, -10], pi); pi += 13;
+            }
+
+            for (let k = 0; k < fw.sparks.length; k++) {
+              const s = fw.sparks[k];
+              const x = fw.tx + s.vx * move * s.lenMul;
+              const y = fw.ty + s.vy * move * s.lenMul - 0.5 * grav * bt * bt;
+              const z = fw.tz + s.vz * move * s.lenMul;
+              const tx = fw.tx + s.vx * prevMove * s.lenMul;
+              const ty = fw.ty + s.vy * prevMove * s.lenMul - 0.5 * grav * prevBt * prevBt;
+              const tz = fw.tz + s.vz * prevMove * s.lenMul;
+              const tw = 0.72 + 0.28 * Math.sin(t * 9.0 + s.flicker);
+              const col = prog < 0.32 ? mix(fw.pal.core, fw.pal.mid, prog / 0.32) : mix(fw.pal.mid, fw.pal.tail, (prog - 0.32) / 0.68);
+              const al = fade * tw;
+              fwPtArr.set([x, y, z, x, y, z, col[0], col[1], col[2], al, (fw.kind === 1 ? 3.2 : 3.8) * (0.65 + 0.35 * fade), 0, -10], pi); pi += 13;
+              fwLnArr.set([x, y, z, col[0], col[1], col[2], al * 0.68, 0, -10, 0, tx, ty, tz, fw.pal.tail[0], fw.pal.tail[1], fw.pal.tail[2], 0.0, 0, -10, 0], li); li += 20;
+            }
+
+            // Poetic glowing full "chandini" words blooming right inside every sky firework!
+            if (fw.kind === 2 || prog < 0.72) {
+              const gf = Math.min(1, bt / 0.35) * Math.max(0, 1 - Math.pow(prog, 1.35));
+              const spread = 0.8 + move * 1.45;
+              const hSz = (fw.kind === 2 ? 0.24 : 0.16) * (0.8 + 0.25 * Math.min(1, bt));
+              for (let i = 0; i < 6; i++) {
+                const ang = (i / 6) * TAU + bt * 0.08;
+                const gx = fw.tx + Math.cos(ang) * 0.36 * spread;
+                const gy = fw.ty + Math.sin(ang) * 0.26 * spread - 0.08 * bt * bt;
+                const gz = fw.tz + Math.sin(ang * 2.0) * 0.06;
+                const gc = mix(fw.pal.core, fw.pal.mid, prog * 0.7);
+                gi = writeQuadTo(fwGlArr, gi, [gx, gy, gz], [1, Math.sin(ang) * 0.12, 0], [gc[0], gc[1], gc[2], gf * (fw.kind === 2 ? 0.94 : 0.56)], hSz, hSz, 0.0, 0.0, 1.0, 1.0, i * 0.16);
+              }
+              // Hero centerpiece glowing "chandini" blooming straight out of the firework heart!
+              if (fw.kind === 2) {
+                gi = writeQuadTo(fwGlArr, gi, [fw.tx, fw.ty + 0.08 - 0.04 * bt * bt, fw.tz], [1, 0, 0], [fw.pal.core[0], fw.pal.core[1], fw.pal.core[2], gf * 0.98], 0.42 * (0.75 + 0.3 * Math.min(1, bt)), 0.42 * (0.75 + 0.3 * Math.min(1, bt)), 0.0, 0.0, 1.0, 1.0, 0.5);
+              }
+            }
+          }
+        }
+
+        activeFwPt = pi / 13;
+        activeFwLn = li / 10;
+        activeFwGl = gi / G_STRIDE;
+
+        if (activeFwPt > 0) { gl.bindBuffer(gl.ARRAY_BUFFER, bFwPt); gl.bufferSubData(gl.ARRAY_BUFFER, 0, fwPtArr.subarray(0, pi)); }
+        if (activeFwLn > 0) { gl.bindBuffer(gl.ARRAY_BUFFER, bFwLn); gl.bufferSubData(gl.ARRAY_BUFFER, 0, fwLnArr.subarray(0, li)); }
+        if (activeFwGl > 0) { gl.bindBuffer(gl.ARRAY_BUFFER, bFwGl); gl.bufferSubData(gl.ARRAY_BUFFER, 0, fwGlArr.subarray(0, gi)); }
+      }
+
+      // =========================================================================
+      // 7. BLOOM FRAMEBUFFERS
+      // =========================================================================
+      function createFBO(w, h, withDepth = false) {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        const fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        let rb = null;
+        if (withDepth) {
+          rb = gl.createRenderbuffer();
+          gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+          gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+          gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+        }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return { fbo, tex, rb, w, h };
+      }
+      const killFBO = o => { if (!o) return; gl.deleteTexture(o.tex); if (o.rb) gl.deleteRenderbuffer(o.rb); gl.deleteFramebuffer(o.fbo); };
+      let sceneFBO = null, b1A = null, b1B = null, b2A = null, b2B = null, viewW = 1, viewH = 1, DPR = 1;
+      function resize() {
+        DPR = Math.min(devicePixelRatio || 1, 2);
+        const w = Math.max(2, Math.floor(innerWidth * DPR));
+        const h = Math.max(2, Math.floor(innerHeight * DPR));
+        if (cv.width === w && cv.height === h && sceneFBO) return;
+        cv.width = w; cv.height = h; viewW = w; viewH = h;
+        killFBO(sceneFBO); killFBO(b1A); killFBO(b1B); killFBO(b2A); killFBO(b2B);
+        const hw = Math.max(2, w >> 1), hh = Math.max(2, h >> 1);
+        const qw = Math.max(2, w >> 2), qh = Math.max(2, h >> 2);
+        sceneFBO = createFBO(w, h, true);
+        b1A = createFBO(hw, hh, false); b1B = createFBO(hw, hh, false);
+        b2A = createFBO(qw, qh, false); b2B = createFBO(qw, qh, false);
+      }
+      addEventListener('resize', resize);
+      resize();
+
+      // =========================================================================
+      // 8. INTERACTIVE ZOOM, ORBIT, PAN, CLICK-FOR-FIREWORKS & BLOOM REPLAY
+      // =========================================================================
+      const getDefaultFocus = () => {
+        const asp = innerWidth / Math.max(1, innerHeight);
+        return asp < 0.85 ? [0.0, 0.08, 0.0] : [0.0, 0.24, 0.0];
+      };
+      const getSceneFov = asp => {
+        // Scales gracefully across portrait phones, tablets, 16:9, and ultrawide screens
+        if (asp < 1.0) return Math.min(2.35, 3.55 * asp / 1.48);
+        return Math.min(2.55, 3.55 * asp / 1.48);
+      };
+      const cam = {
+        yaw: 0, pitch: 0.11, zoom: 1.0,
+        targetYaw: 0, targetPitch: 0.11, targetZoom: 1.0,
+        focus: getDefaultFocus(), targetFocus: getDefaultFocus(),
+        focusedBlossom: false,
+      };
+      let paused = false, t = 0, last = performance.now();
+      const zoomVal = document.getElementById('zoomVal');
+      const btnFocus = document.getElementById('btnFocus');
+      const btnPause = document.getElementById('btnPause');
+
+      const setZoom = z => { cam.targetZoom = Math.max(0.65, Math.min(9.5, z)); };
+
+      function toggleBlossomFocus() {
+        cam.focusedBlossom = !cam.focusedBlossom;
+        btnFocus.classList.toggle('active', cam.focusedBlossom);
+        if (cam.focusedBlossom && heroFlower) {
+          cam.targetFocus = heroFlower.c.slice();
+          cam.targetZoom = innerWidth < 640 ? 4.4 : 5.4;
+          cam.targetPitch = 0.05;
+        } else {
+          cam.targetFocus = getDefaultFocus();
+          cam.targetZoom = 1.0;
+          cam.targetPitch = 0.11;
+        }
+      }
+
+      function replayBloom() {
+        t = 0; paused = false; btnPause.textContent = 'Pause';
+        fireworks.length = 0; nextFwTimer = 0.5;
+        for (const o of fp) spawnPetal(o, false);
+        launchFirework(-1.05, 1.05, 1.3, true);
+      }
+
+      document.getElementById('btnZoomIn').addEventListener('click', () => setZoom(cam.targetZoom * 1.4));
+      document.getElementById('btnZoomOut').addEventListener('click', () => setZoom(cam.targetZoom / 1.4));
+      document.getElementById('btnSpark').addEventListener('click', () => {
+        launchFirework((R() - 0.5) * 2.2, 0.72 + R() * 0.78, 1.0 + R() * 0.8, R() < 0.55);
+      });
+      btnFocus.addEventListener('click', toggleBlossomFocus);
+      document.getElementById('btnReplay').addEventListener('click', replayBloom);
+      btnPause.addEventListener('click', () => { paused = !paused; btnPause.textContent = paused ? 'Play' : 'Pause'; });
+      document.getElementById('btnHide').addEventListener('click', e => {
+        const h = document.body.classList.toggle('ui-hidden');
+        e.currentTarget.textContent = h ? 'Show' : 'Hide';
+      });
+
+      const ptrs = new Map();
+      let lastPinch = 0, lastPinchMid = null, dragging = false, moved = 0, lastX = 0, lastY = 0, lastTapMs = 0;
+      cv.addEventListener('pointerdown', e => {
+        ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+        if (ptrs.size === 2) {
+          const [[x1, y1], [x2, y2]] = [...ptrs.values()];
+          lastPinch = Math.hypot(x2 - x1, y2 - y1);
+          lastPinchMid = [(x1 + x2) * 0.5, (y1 + y2) * 0.5];
+        }
+        dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY;
+        cv.setPointerCapture(e.pointerId);
+      });
+      cv.addEventListener('pointermove', e => {
+        if (!ptrs.has(e.pointerId)) return;
+        ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+        if (ptrs.size === 2) {
+          const [[x1, y1], [x2, y2]] = [...ptrs.values()];
+          const d = Math.hypot(x2 - x1, y2 - y1);
+          const mid = [(x1 + x2) * 0.5, (y1 + y2) * 0.5];
+          if (lastPinch > 0) setZoom(cam.targetZoom * (d / lastPinch));
+          if (lastPinchMid) {
+            const pan = 0.0024 / Math.max(cam.zoom, 0.5);
+            const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+            const dx = mid[0] - lastPinchMid[0], dy = mid[1] - lastPinchMid[1];
+            cam.targetFocus[0] -= dx * pan * cy;
+            cam.targetFocus[2] += dx * pan * sy;
+            cam.targetFocus[1] += dy * pan;
+          }
+          lastPinch = d;
+          lastPinchMid = mid;
+          return;
+        }
+        if (!dragging) return;
+        const dx = e.clientX - lastX, dy = e.clientY - lastY;
+        moved += Math.abs(dx) + Math.abs(dy);
+        lastX = e.clientX; lastY = e.clientY;
+        if (e.shiftKey || e.buttons === 2) {
+          const pan = 0.0022 / Math.max(cam.zoom, 0.5);
+          const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+          cam.targetFocus[0] -= dx * pan * cy;
+          cam.targetFocus[2] += dx * pan * sy;
+          cam.targetFocus[1] += dy * pan;
+        } else {
+          cam.targetYaw -= dx * 0.0065;
+          cam.targetPitch = Math.max(-0.75, Math.min(0.75, cam.targetPitch + dy * 0.0055));
+        }
+      });
+      const endPtr = e => {
+        // Gentle click/tap launches firework toward that exact screen point; double-tap zooms blossom!
+        if (moved < 8 && (e.button === 0 || e.pointerType === 'touch') && ptrs.size === 1) {
+          const nowMs = performance.now();
+          if (e.pointerType === 'touch' && nowMs - lastTapMs < 300) {
+            toggleBlossomFocus();
+            lastTapMs = 0;
+          } else {
+            lastTapMs = nowMs;
+            const nx = (e.clientX / Math.max(1, innerWidth)) * 2 - 1;
+            const ny = 1 - (e.clientY / Math.max(1, innerHeight)) * 2;
+            const asp = innerWidth / Math.max(1, innerHeight);
+            const uF = getSceneFov(asp) * cam.zoom;
+            const depthEst = 3.55 + 1.25;
+            const fx = cam.focus[0] + (nx * asp / uF) * depthEst;
+            const fy = cam.focus[1] + (ny / uF) * depthEst;
+            launchFirework(fx, Math.max(GROUND + 0.4, fy), 1.15 + R() * 0.65, R() < 0.45);
+          }
+        }
+        ptrs.delete(e.pointerId);
+        if (ptrs.size < 2) { lastPinch = 0; lastPinchMid = null; }
+        if (ptrs.size === 0) dragging = false;
+      };
+      cv.addEventListener('pointerup', endPtr);
+      cv.addEventListener('pointercancel', endPtr);
+      cv.addEventListener('contextmenu', e => e.preventDefault());
+      cv.addEventListener('dblclick', toggleBlossomFocus);
+      cv.addEventListener('wheel', e => {
+        e.preventDefault();
+        setZoom(cam.targetZoom * Math.exp(-e.deltaY * 0.0014));
+      }, { passive: false });
+
+      addEventListener('keydown', e => {
+        if (e.code === 'Space') { e.preventDefault(); btnPause.click(); }
+        else if (e.code === 'KeyR') replayBloom();
+        else if (e.code === 'KeyF') toggleBlossomFocus();
+        else if (e.code === 'KeyW') document.getElementById('btnSpark').click();
+        else if (e.code === 'KeyH') document.getElementById('btnHide').click();
+        else if (e.key === '+' || e.key === '=') setZoom(cam.targetZoom * 1.28);
+        else if (e.key === '-' || e.key === '_') setZoom(cam.targetZoom / 1.28);
+      });
+
+      // =========================================================================
+      // 9. MAIN RENDER LOOP
+      // =========================================================================
+      seedDreamSky();
+      updPetals(0, 0);
+      updFireworks(0, 0);
+
+      function frame(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - last) * 0.001));
+        last = now;
+        resize();
+        const asp = viewW / viewH;
+        const uDist = 3.55;
+        const uF = getSceneFov(asp) * cam.zoom;
+        if (!paused) {
+          t += dt;
+          if (!dragging && !cam.focusedBlossom) cam.targetYaw += dt * 0.052;
+          updPetals(dt, t);
+          updFireworks(dt, t, uF, uDist, cam.focus);
+        }
+        if (!cam.focusedBlossom && !dragging) {
+          const df = getDefaultFocus();
+          cam.targetFocus[1] += (df[1] - cam.targetFocus[1]) * 0.04;
+        }
+        cam.yaw += (cam.targetYaw - cam.yaw) * 0.08;
+        cam.pitch += (cam.targetPitch - cam.pitch) * 0.08;
+        cam.zoom += (cam.targetZoom - cam.zoom) * 0.09;
+        cam.focus[0] += (cam.targetFocus[0] - cam.focus[0]) * 0.09;
+        cam.focus[1] += (cam.targetFocus[1] - cam.focus[1]) * 0.09;
+        cam.focus[2] += (cam.targetFocus[2] - cam.focus[2]) * 0.09;
+        zoomVal.textContent = cam.zoom.toFixed(1) + '×';
+
+        // ---------- PASS 1: Scene into sceneFBO ----------
+        gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO.fbo);
+        gl.viewport(0, 0, viewW, viewH);
+        gl.depthMask(true);
+        gl.clearColor(0, 0, 0, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        // 1a. Moody sky + live ambient firework glow
+        gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND);
+        gl.useProgram(progBg);
+        gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+        const bgLoc = gl.getAttribLocation(progBg, 'aPos');
+        gl.enableVertexAttribArray(bgLoc); gl.vertexAttribPointer(bgLoc, 2, gl.FLOAT, false, 0, 0);
+        gl.uniform1f(gl.getUniformLocation(progBg, 'uAsp'), asp);
+        gl.uniform1f(gl.getUniformLocation(progBg, 'uT'), t);
+        gl.uniform1f(gl.getUniformLocation(progBg, 'uYaw'), cam.yaw);
+        gl.uniform1f(gl.getUniformLocation(progBg, 'uPitch'), cam.pitch);
+        gl.uniform3fv(gl.getUniformLocation(progBg, 'uFwPos0'), fwGlow[0].pos);
+        gl.uniform3fv(gl.getUniformLocation(progBg, 'uFwPos1'), fwGlow[1].pos);
+        gl.uniform3fv(gl.getUniformLocation(progBg, 'uFwPos2'), fwGlow[2].pos);
+        gl.uniform3fv(gl.getUniformLocation(progBg, 'uFwCol0'), fwGlow[0].col);
+        gl.uniform3fv(gl.getUniformLocation(progBg, 'uFwCol1'), fwGlow[1].col);
+        gl.uniform3fv(gl.getUniformLocation(progBg, 'uFwCol2'), fwGlow[2].col);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.disableVertexAttribArray(bgLoc);
+
+        gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND);
+
+        // 1b. Sky firework trails (additive behind/around tree)
+        if (activeFwLn > 0) {
+          gl.depthMask(false); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+          gl.useProgram(progLn);
+          gl.uniform1f(gl.getUniformLocation(progLn, 'uT'), t);
+          gl.uniform1f(gl.getUniformLocation(progLn, 'uYaw'), cam.yaw);
+          gl.uniform1f(gl.getUniformLocation(progLn, 'uPitch'), cam.pitch);
+          gl.uniform1f(gl.getUniformLocation(progLn, 'uAsp'), asp);
+          gl.uniform1f(gl.getUniformLocation(progLn, 'uF'), uF);
+          gl.uniform1f(gl.getUniformLocation(progLn, 'uDist'), uDist);
+          gl.uniform3fv(gl.getUniformLocation(progLn, 'uTarget'), cam.focus);
+          gl.uniform1f(gl.getUniformLocation(progLn, 'uDyn'), 1.0);
+          bindLn(bFwLn); gl.drawArrays(gl.LINES, 0, activeFwLn);
+          offLn();
+        }
+
+        // 1c. Sky firework sparks (EVERY spark particle renders "chandini"!) & poetic sky bursts
+        if (activeFwPt > 0) {
+          gl.depthMask(false); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+          gl.useProgram(progPt);
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+          gl.uniform1i(gl.getUniformLocation(progPt, 'uWordTex'), 0);
+          gl.uniform1f(gl.getUniformLocation(progPt, 'uMaxPs'), MAX_PT_SIZE);
+          gl.uniform1f(gl.getUniformLocation(progPt, 'uT'), t);
+          gl.uniform1f(gl.getUniformLocation(progPt, 'uYaw'), cam.yaw);
+          gl.uniform1f(gl.getUniformLocation(progPt, 'uPitch'), cam.pitch);
+          gl.uniform1f(gl.getUniformLocation(progPt, 'uAsp'), asp);
+          gl.uniform1f(gl.getUniformLocation(progPt, 'uViewH'), viewH);
+          gl.uniform1f(gl.getUniformLocation(progPt, 'uF'), uF);
+          gl.uniform1f(gl.getUniformLocation(progPt, 'uDist'), uDist);
+          gl.uniform3fv(gl.getUniformLocation(progPt, 'uTarget'), cam.focus);
+          gl.uniform1f(gl.getUniformLocation(progPt, 'uDyn'), 1.0);
+          gl.uniform1f(gl.getUniformLocation(progPt, 'uSoft'), 1.0);
+          bindPt(bFwPt); gl.drawArrays(gl.POINTS, 0, activeFwPt);
+          offPt();
+        }
+
+        if (activeFwGl > 0) {
+          gl.depthMask(false); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+          gl.useProgram(progGl);
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+          gl.uniform1i(gl.getUniformLocation(progGl, 'uAtlas'), 0);
+          gl.uniform1f(gl.getUniformLocation(progGl, 'uT'), t);
+          gl.uniform1f(gl.getUniformLocation(progGl, 'uYaw'), cam.yaw);
+          gl.uniform1f(gl.getUniformLocation(progGl, 'uPitch'), cam.pitch);
+          gl.uniform1f(gl.getUniformLocation(progGl, 'uAsp'), asp);
+          gl.uniform1f(gl.getUniformLocation(progGl, 'uF'), uF);
+          gl.uniform1f(gl.getUniformLocation(progGl, 'uDist'), uDist);
+          gl.uniform3fv(gl.getUniformLocation(progGl, 'uTarget'), cam.focus);
+          gl.uniform1f(gl.getUniformLocation(progGl, 'uDyn'), 1.0);
+          bindGl(bFwGl); gl.drawArrays(gl.TRIANGLES, 0, activeFwGl);
+          offGl();
+        }
+
+        // 1d. Lush sakura.html particles — EVERY single point IS the word "chandini"!
+        gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.useProgram(progPt);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+        gl.uniform1i(gl.getUniformLocation(progPt, 'uWordTex'), 0);
+        gl.uniform1f(gl.getUniformLocation(progPt, 'uMaxPs'), MAX_PT_SIZE);
+        gl.uniform1f(gl.getUniformLocation(progPt, 'uT'), t);
+        gl.uniform1f(gl.getUniformLocation(progPt, 'uYaw'), cam.yaw);
+        gl.uniform1f(gl.getUniformLocation(progPt, 'uPitch'), cam.pitch);
+        gl.uniform1f(gl.getUniformLocation(progPt, 'uAsp'), asp);
+        gl.uniform1f(gl.getUniformLocation(progPt, 'uViewH'), viewH);
+        gl.uniform1f(gl.getUniformLocation(progPt, 'uF'), uF);
+        gl.uniform1f(gl.getUniformLocation(progPt, 'uDist'), uDist);
+        gl.uniform3fv(gl.getUniformLocation(progPt, 'uTarget'), cam.focus);
+        gl.uniform1f(gl.getUniformLocation(progPt, 'uDyn'), 0.0);
+        gl.uniform1f(gl.getUniformLocation(progPt, 'uSoft'), 0.0);
+        bindPt(bS); gl.drawArrays(gl.POINTS, 0, nS);
+        gl.uniform1f(gl.getUniformLocation(progPt, 'uDyn'), 1.0);
+        bindPt(bFPt); gl.drawArrays(gl.POINTS, 0, NF * PER);
+        offPt();
+
+        // 1e. Delicate glowing italic "chandini" words woven right inside petals, bark & falling petals
+        gl.depthMask(false); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.useProgram(progGl);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+        gl.uniform1i(gl.getUniformLocation(progGl, 'uAtlas'), 0);
+        gl.uniform1f(gl.getUniformLocation(progGl, 'uT'), t);
+        gl.uniform1f(gl.getUniformLocation(progGl, 'uYaw'), cam.yaw);
+        gl.uniform1f(gl.getUniformLocation(progGl, 'uPitch'), cam.pitch);
+        gl.uniform1f(gl.getUniformLocation(progGl, 'uAsp'), asp);
+        gl.uniform1f(gl.getUniformLocation(progGl, 'uF'), uF);
+        gl.uniform1f(gl.getUniformLocation(progGl, 'uDist'), uDist);
+        gl.uniform3fv(gl.getUniformLocation(progGl, 'uTarget'), cam.focus);
+        gl.uniform1f(gl.getUniformLocation(progGl, 'uDyn'), 0.0);
+        bindGl(bG); gl.drawArrays(gl.TRIANGLES, 0, nG);
+        gl.uniform1f(gl.getUniformLocation(progGl, 'uDyn'), 1.0);
+        bindGl(bFGl); gl.drawArrays(gl.TRIANGLES, 0, NF * 6);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.uniform1f(gl.getUniformLocation(progGl, 'uDyn'), 0.0);
+        bindGl(bGH); gl.drawArrays(gl.TRIANGLES, 0, nGH);
+        offGl();
+
+        // 1f. Glowing feathery sakura fur, golden stamens, petal rims & horizontal hatching
+        gl.depthMask(false); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.useProgram(progLn);
+        gl.uniform1f(gl.getUniformLocation(progLn, 'uT'), t);
+        gl.uniform1f(gl.getUniformLocation(progLn, 'uYaw'), cam.yaw);
+        gl.uniform1f(gl.getUniformLocation(progLn, 'uPitch'), cam.pitch);
+        gl.uniform1f(gl.getUniformLocation(progLn, 'uAsp'), asp);
+        gl.uniform1f(gl.getUniformLocation(progLn, 'uF'), uF);
+        gl.uniform1f(gl.getUniformLocation(progLn, 'uDist'), uDist);
+        gl.uniform3fv(gl.getUniformLocation(progLn, 'uTarget'), cam.focus);
+        gl.uniform1f(gl.getUniformLocation(progLn, 'uDyn'), 0.0);
+        bindLn(bL); gl.drawArrays(gl.LINES, 0, nL);
+        gl.uniform1f(gl.getUniformLocation(progLn, 'uDyn'), 1.0);
+        bindLn(bFLn); gl.drawArrays(gl.LINES, 0, NF * OUT.length * 2);
+        offLn();
+
+        // ---------- PASS 2: Multi-Scale Soft Gaussian Bloom ----------
+        gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+        gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, b1A.fbo); gl.viewport(0, 0, b1A.w, b1A.h);
+        gl.useProgram(progBright);
+        const brL = gl.getAttribLocation(progBright, 'aPos');
+        gl.enableVertexAttribArray(brL); gl.vertexAttribPointer(brL, 2, gl.FLOAT, false, 0, 0);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sceneFBO.tex);
+        gl.uniform1i(gl.getUniformLocation(progBright, 'uTex'), 0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        gl.useProgram(progBlur);
+        const blL = gl.getAttribLocation(progBlur, 'aPos');
+        gl.enableVertexAttribArray(blL); gl.vertexAttribPointer(blL, 2, gl.FLOAT, false, 0, 0);
+        gl.uniform1i(gl.getUniformLocation(progBlur, 'uTex'), 0);
+        const dirLoc = gl.getUniformLocation(progBlur, 'uDir');
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, b1B.fbo); gl.bindTexture(gl.TEXTURE_2D, b1A.tex); gl.uniform2f(dirLoc, 1.5 / b1A.w, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, b1A.fbo); gl.bindTexture(gl.TEXTURE_2D, b1B.tex); gl.uniform2f(dirLoc, 0, 1.5 / b1A.h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.viewport(0, 0, b2A.w, b2A.h);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, b2B.fbo); gl.bindTexture(gl.TEXTURE_2D, b1A.tex); gl.uniform2f(dirLoc, 2.4 / b2A.w, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, b2A.fbo); gl.bindTexture(gl.TEXTURE_2D, b2B.tex); gl.uniform2f(dirLoc, 0, 2.4 / b2A.h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, b2B.fbo); gl.bindTexture(gl.TEXTURE_2D, b2A.tex); gl.uniform2f(dirLoc, 3.4 / b2A.w, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, b2A.fbo); gl.bindTexture(gl.TEXTURE_2D, b2B.tex); gl.uniform2f(dirLoc, 0, 3.4 / b2A.h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        // ---------- PASS 3: Soft Velvet Composite ----------
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, viewW, viewH);
+        gl.useProgram(progComp);
+        const cpL = gl.getAttribLocation(progComp, 'aPos');
+        gl.enableVertexAttribArray(cpL); gl.vertexAttribPointer(cpL, 2, gl.FLOAT, false, 0, 0);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sceneFBO.tex); gl.uniform1i(gl.getUniformLocation(progComp, 'uScene'), 0);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b1A.tex); gl.uniform1i(gl.getUniformLocation(progComp, 'uB1'), 1);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, b2A.tex); gl.uniform1i(gl.getUniformLocation(progComp, 'uB2'), 2);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+
+</html>
